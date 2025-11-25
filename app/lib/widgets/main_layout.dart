@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/settings_screen.dart';
 import '../models/parcel.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/socket_service.dart';
+import '../services/notification_service.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -22,6 +25,34 @@ class _MainLayoutState extends State<MainLayout> {
   void initState() {
     super.initState();
     _loadParcels();
+    _initializeSocket();
+  }
+
+  void _initializeSocket() {
+    // Connect to Socket.IO
+    SocketService.connect();
+    
+    // Listen for new parcels
+    SocketService.onNewParcel((data) async {
+      print('📬 New parcel notification received');
+      
+      // Show notification
+      await NotificationService.showNewParcelNotification(
+        parcelId: data['parcelId'] ?? '',
+        senderName: data['senderName'] ?? 'Inconnu',
+        originOffice: data['originOfficeId'] ?? '',
+        destination: data['destination'] ?? '',
+      );
+      
+      // Reload parcels to show the new one
+      _loadParcels();
+    });
+  }
+
+  @override
+  void dispose() {
+    SocketService.disconnect();
+    super.dispose();
   }
 
   Future<void> _loadParcels() async {
@@ -51,7 +82,7 @@ class _MainLayoutState extends State<MainLayout> {
       ),
       const Center(child: Text('Messages (Bientôt)', style: TextStyle(fontSize: 18, color: Colors.grey))),
       const Center(child: Text('Utilisateurs (Bientôt)', style: TextStyle(fontSize: 18, color: Colors.grey))),
-      const Center(child: Text('Paramètres (Bientôt)', style: TextStyle(fontSize: 18, color: Colors.grey))),
+      const SettingsScreen(),
     ];
 
     return Scaffold(

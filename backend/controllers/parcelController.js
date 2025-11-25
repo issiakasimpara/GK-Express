@@ -121,6 +121,19 @@ exports.createParcel = async (req, res) => {
             destinationOfficeId: data.destination_office_id,
             paidAtOfficeId: data.paid_at_office_id,
         });
+
+        // Emit Socket.IO event to destination office
+        const io = req.app.get('io');
+        if (io && destinationOfficeId) {
+            io.to(`office_${destinationOfficeId}`).emit('new_parcel', {
+                parcelId: data.id,
+                senderName: data.sender_name,
+                destination: data.destination,
+                originOfficeId: data.origin_office_id,
+                destinationOfficeId: data.destination_office_id,
+            });
+            console.log(`📬 Notification sent to office ${destinationOfficeId}`);
+        }
     } catch (error) {
         console.error('Error creating parcel:', error);
         res.status(500).json({ message: 'Error creating parcel', error: error.message });
