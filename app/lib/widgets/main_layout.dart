@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/login_screen.dart';
 import '../models/parcel.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -158,6 +160,57 @@ class _MainLayoutState extends State<MainLayout> {
                   label: Text('Paramètres'),
                 ),
               ],
+              trailing: Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(Icons.person_rounded, color: Colors.grey.shade700, size: 24),
+                          const SizedBox(height: 4),
+                          Text(
+                            AuthService.currentUser?.fullName.split(' ').first ?? 'User',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey.shade800,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            AuthService.currentUser?.role == 'boss' ? 'Boss' : 'Agent',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    IconButton(
+                      onPressed: () async {
+                        await AuthService.logout();
+                        if (context.mounted) {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(builder: (context) => const LoginScreen()),
+                          );
+                        }
+                      },
+                      icon: Icon(Icons.logout_rounded, color: Colors.red.shade400),
+                      tooltip: 'Déconnexion',
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           Expanded(

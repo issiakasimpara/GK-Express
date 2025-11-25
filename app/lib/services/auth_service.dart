@@ -111,15 +111,21 @@ class AuthService {
   // Get token
   static String? get token => _token;
 
-  // Fetch offices
+  // Fetch offices (public endpoint for registration)
   static Future<List<Office>> fetchOffices() async {
     try {
+      final headers = <String, String>{
+        'Content-Type': 'application/json',
+      };
+      
+      // Add token if available
+      if (_token != null) {
+        headers['Authorization'] = 'Bearer $_token';
+      }
+
       final response = await http.get(
         Uri.parse('$baseUrl/offices'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $_token',
-        },
+        headers: headers,
       );
 
       if (response.statusCode == 200) {
