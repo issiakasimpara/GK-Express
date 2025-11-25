@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/parcel.dart';
+import '../models/office.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import 'parcel_detail_screen.dart';
 
 class CreateParcelScreen extends StatefulWidget {
@@ -22,6 +24,30 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
   final _priceController = TextEditingController();
   bool _isPaid = false;
   bool _isLoading = false;
+  
+  List<Office> _offices = [];
+  Office? _originOffice;
+  Office? _destinationOffice;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOffices();
+  }
+
+  Future<void> _loadOffices() async {
+    final offices = await AuthService.fetchOffices();
+    setState(() {
+      _offices = offices;
+      // Set origin office to user's office if agent
+      if (AuthService.currentUser?.officeId != null) {
+        _originOffice = offices.firstWhere(
+          (o) => o.id == AuthService.currentUser!.officeId,
+          orElse: () => offices.first,
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -36,6 +62,18 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
 
   Future<void> _createParcel() async {
     if (_formKey.currentState!.validate()) {
+      if (_originOffice == null || _destinationOffice == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Veuillez sélectionner les bureaux d\'origine et de destination'),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+        return;
+      }
+
       setState(() => _isLoading = true);
 
       final newParcel = await ApiService.createParcel(
@@ -46,6 +84,8 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
         destination: _destinationController.text,
         price: double.tryParse(_priceController.text) ?? 0.0,
         isPaid: _isPaid,
+        originOfficeId: _originOffice!.id,
+        destinationOfficeId: _destinationOffice!.id,
       );
 
       setState(() => _isLoading = false);
@@ -83,6 +123,49 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Office Selection Section
+              _buildSectionCard(
+                'Bureaux',
+                Icons.business_rounded,
+                const Color(0xFF9C27B0),
+                [
+                  DropdownButtonFormField<Office>(
+                    value: _originOffice,
+                    decoration: const InputDecoration(
+                      labelText: 'Bureau d\'Origine',
+                      prefixIcon: Icon(Icons.location_city_rounded),
+                    ),
+                    items: _offices.map((office) {
+                      return DropdownMenuItem(
+                        value: office,
+                        child: Text('${office.flag} ${office.name}'),
+                      );
+                    }).toList(),
+                    onChanged: AuthService.currentUser?.role == 'agent' 
+                        ? null // Agents can't change origin office
+                        : (value) => setState(() => _originOffice = value),
+                    validator: (value) => value == null ? 'Bureau d\'origine requis' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<Office>(
+                    value: _destinationOffice,
+                    decoration: const InputDecoration(
+                      labelText: 'Bureau de Destination',
+                      prefixIcon: Icon(Icons.flight_takeoff_rounded),
+                    ),
+                    items: _offices.map((office) {
+                      return DropdownMenuItem(
+                        value: office,
+                        child: Text('${office.flag} ${office.name}'),
+                      );
+                    }).toList(),
+                    onChanged: (value) => setState(() => _destinationOffice = value),
+                    validator: (value) => value == null ? 'Bureau de destination requis' : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              
               _buildSectionCard(
                 'Expéditeur',
                 Icons.person_outline_rounded,
@@ -111,6 +194,7 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
                 ],
               ),
               const SizedBox(height: 20),
+              
               _buildSectionCard(
                 'Destinataire',
                 Icons.person_rounded,
@@ -139,6 +223,7 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
                 ],
               ),
               const SizedBox(height: 20),
+              
               _buildSectionCard(
                 'Détails de l\'Expédition',
                 Icons.local_shipping_rounded,
@@ -147,8 +232,9 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
                   TextFormField(
                     controller: _destinationController,
                     decoration: const InputDecoration(
-                      labelText: 'Destination (Ville/Pays)',
+                      labelText: 'Adresse de Destination',
                       prefixIcon: Icon(Icons.location_on_rounded),
+                      hintText: 'Ville, Adresse complète',
                     ),
                     validator: (value) =>
                         value == null || value.isEmpty ? 'Requis' : null,
@@ -208,6 +294,7 @@ class _CreateParcelScreenState extends State<CreateParcelScreen> {
                 ],
               ),
               const SizedBox(height: 32),
+              
               SizedBox(
                 height: 56,
                 child: ElevatedButton(

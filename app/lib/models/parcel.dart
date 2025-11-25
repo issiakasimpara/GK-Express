@@ -17,6 +17,9 @@ class Parcel {
   final DateTime createdAt;
   final double price;
   final bool isPaid;
+  final String? originOfficeId;
+  final String? destinationOfficeId;
+  final String? paidAtOfficeId;
 
   Parcel({
     required this.id,
@@ -29,6 +32,9 @@ class Parcel {
     required this.createdAt,
     this.price = 0.0,
     this.isPaid = false,
+    this.originOfficeId,
+    this.destinationOfficeId,
+    this.paidAtOfficeId,
   });
 
   // From JSON
@@ -44,6 +50,9 @@ class Parcel {
       createdAt: DateTime.parse(json['createdAt']),
       price: (json['price'] ?? 0).toDouble(),
       isPaid: json['isPaid'] ?? false,
+      originOfficeId: json['originOfficeId'],
+      destinationOfficeId: json['destinationOfficeId'],
+      paidAtOfficeId: json['paidAtOfficeId'],
     );
   }
 
@@ -60,6 +69,9 @@ class Parcel {
       'createdAt': createdAt.toIso8601String(),
       'price': price,
       'isPaid': isPaid,
+      'originOfficeId': originOfficeId,
+      'destinationOfficeId': destinationOfficeId,
+      'paidAtOfficeId': paidAtOfficeId,
     };
   }
 

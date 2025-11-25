@@ -1,14 +1,26 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/parcel.dart';
+import 'auth_service.dart';
 
 class ApiService {
   static const String baseUrl = 'http://localhost:3000/api';
 
-  // Fetch all parcels
-  static Future<List<Parcel>> fetchParcels() async {
+  // Fetch all parcels (with optional office filter)
+  static Future<List<Parcel>> fetchParcels({String? officeId}) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/parcels'));
+      var url = '$baseUrl/parcels';
+      if (officeId != null) {
+        url += '?officeId=$officeId';
+      }
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthService.token}',
+        },
+      );
       
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
@@ -31,11 +43,16 @@ class ApiService {
     required String destination,
     required double price,
     required bool isPaid,
+    required String originOfficeId,
+    required String destinationOfficeId,
   }) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/parcels'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthService.token}',
+        },
         body: json.encode({
           'senderName': senderName,
           'senderPhone': senderPhone,
@@ -44,6 +61,8 @@ class ApiService {
           'destination': destination,
           'price': price,
           'isPaid': isPaid,
+          'originOfficeId': originOfficeId,
+          'destinationOfficeId': destinationOfficeId,
         }),
       );
 
@@ -63,7 +82,10 @@ class ApiService {
     try {
       final response = await http.patch(
         Uri.parse('$baseUrl/parcels/$id/status'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthService.token}',
+        },
         body: json.encode({'status': status}),
       );
 
