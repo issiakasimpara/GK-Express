@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/parcel.dart';
 import '../services/auth_service.dart';
+import '../widgets/enhanced_parcel_card.dart';
 import 'create_parcel_screen.dart';
 import 'parcel_detail_screen.dart';
 
@@ -152,18 +153,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? _buildEmptyState()
                     : RefreshIndicator(
                         onRefresh: () async => widget.onRefresh(),
-                        child: GridView.builder(
+                        child: ListView.builder(
                           padding: const EdgeInsets.all(20),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            childAspectRatio: 1.5,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
-                          ),
                           itemCount: _filteredParcels.length,
                           itemBuilder: (context, index) {
                             final parcel = _filteredParcels[index];
-                            return _buildParcelCard(parcel);
+                            return EnhancedParcelCard(
+                              parcel: parcel,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ParcelDetailScreen(
+                                      parcel: parcel,
+                                      onStatusUpdated: widget.onRefresh,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
                           },
                         ),
                       ),
