@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/parcel.dart';
+import '../services/auth_service.dart';
 import 'create_parcel_screen.dart';
 import 'parcel_detail_screen.dart';
 
@@ -24,9 +25,22 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
   String _filterStatus = 'all';
+  String _parcelDirection = 'all'; // 'all', 'sent', 'received'
 
   List<Parcel> get _filteredParcels {
     var filtered = widget.parcels;
+    final userOfficeId = AuthService.currentUser?.officeId;
+    
+    // Filter by direction (sent/received)
+    if (_parcelDirection != 'all' && userOfficeId != null) {
+      if (_parcelDirection == 'sent') {
+        // Colis envoyés depuis notre bureau
+        filtered = filtered.where((p) => p.originOfficeId == userOfficeId).toList();
+      } else if (_parcelDirection == 'received') {
+        // Colis reçus à notre bureau
+        filtered = filtered.where((p) => p.destinationOfficeId == userOfficeId).toList();
+      }
+    }
     
     // Filter by status
     if (_filterStatus != 'all') {
@@ -93,6 +107,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   onChanged: (value) => setState(() => _searchQuery = value),
                 ),
                 const SizedBox(height: 16),
+                // Direction Filter
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildDirectionChip('Tous', 'all', Icons.all_inclusive_rounded),
+                      const SizedBox(width: 8),
+                      _buildDirectionChip('Envoyés', 'sent', Icons.upload_rounded),
+                      const SizedBox(width: 8),
+                      _buildDirectionChip('Reçus', 'received', Icons.download_rounded),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Status Filter
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -183,7 +212,56 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildDirectionChip(String label, String value, IconData icon) {
+    final isSelected = _parcelDirection == value;
+    return FilterChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+          Text(label),
+        ],
+      ),
+      selected: isSelected,
+      onSelected: (selected) {
+        setState(() => _parcelDirection = value);
+      },
+      backgroundColor: Colors.grey.shade100,
+      selectedColor: const Color(0xFF10B981).withOpacity(0.15),
+      checkmarkColor: const Color(0xFF10B981),
+      labelStyle: TextStyle(
+        color: isSelected ? const Color(0xFF10B981) : Colors.grey.shade700,
+        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+      ),
+    );
+  }
+
   Widget _buildParcelCard(Parcel parcel) {
+    final userOfficeId = AuthService.currentUser?.officeId;
+    final isSent = parcel.originOfficeId == userOfficeId;
+    final isReceived = parcel.destinationOfficeId == userOfficeId;
+    
+    // Determine border color and badge
+    Color borderColor = Colors.grey.shade200;
+    Color badgeColor = Colors.grey;
+    IconData badgeIcon = Icons.swap_horiz_rounded;
+    String badgeLabel = '';
+    
+    if (isSent && !isReceived) {
+      // Colis envoyé
+      borderColor = const Color(0xFF3B82F6); // Bleu
+      badgeColor = const Color(0xFF3B82F6);
+      badgeIcon = Icons.upload_rounded;
+      badgeLabel = 'Envoyé';
+    } else if (isReceived && !isSent) {
+      // Colis reçu
+      borderColor = const Color(0xFF10B981); // Vert
+      badgeColor = const Color(0xFF10B981);
+      badgeIcon = Icons.download_rounded;
+      badgeLabel = 'Reçu';
+    }
+    
     return InkWell(
       onTap: () {
         Navigator.push(
@@ -201,10 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: borderColor, width: 2),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: borderColor.withOpacity(0.1),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -230,22 +308,48 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _getStatusColor(parcel.status).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _getStatusLabel(parcel.status),
-                      style: TextStyle(
-                        color: _getStatusColor(parcel.status),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                  // Badge direction
+                  if (badgeLabel.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: badgeColor.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(badgeIcon, size: 12, color: badgeColor),
+                          const SizedBox(width: 4),
+                          Text(
+                            badgeLabel,
+                            style: TextStyle(
+                              color: badgeColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _getStatusColor(parcel.status).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _getStatusLabel(parcel.status),
+                  style: TextStyle(
+                    color: _getStatusColor(parcel.status),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const Spacer(),
               Text(
