@@ -39,7 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final offices = await AuthService.fetchOffices();
       _office = offices.firstWhere(
         (o) => o.id == _user!.officeId,
-        orElse: () => Office(id: '', name: 'Inconnu', country: ''),
+        orElse: () => Office(id: '', name: 'Inconnu', country: '', countryCode: ''),
       );
       setState(() {});
     }

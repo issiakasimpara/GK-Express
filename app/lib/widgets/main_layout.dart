@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/socket_service.dart';
 import '../services/notification_service.dart';
+import '../widgets/in_app_notification.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -34,15 +35,30 @@ class _MainLayoutState extends State<MainLayout> {
     
     // Listen for new parcels
     SocketService.onNewParcel((data) async {
-      print('📬 New parcel notification received');
+      print('📬 New parcel notification received: $data');
       
-      // Show notification
-      await NotificationService.showNewParcelNotification(
-        parcelId: data['parcelId'] ?? '',
-        senderName: data['senderName'] ?? 'Inconnu',
-        originOffice: data['originOfficeId'] ?? '',
-        destination: data['destination'] ?? '',
-      );
+      // Show in-app notification
+      if (mounted) {
+        InAppNotification.show(
+          context,
+          title: '📦 Nouveau Colis Reçu !',
+          message: 'De ${data['originOfficeId'] ?? 'Inconnu'} → ${data['destination'] ?? ''}\nExpéditeur: ${data['senderName'] ?? 'Inconnu'}',
+          icon: Icons.local_shipping_rounded,
+          color: const Color(0xFF10B981),
+        );
+      }
+      
+      // Also try system notification (may not work on Windows)
+      try {
+        await NotificationService.showNewParcelNotification(
+          parcelId: data['parcelId'] ?? '',
+          senderName: data['senderName'] ?? 'Inconnu',
+          originOffice: data['originOfficeId'] ?? '',
+          destination: data['destination'] ?? '',
+        );
+      } catch (e) {
+        print('System notification failed: $e');
+      }
       
       // Reload parcels to show the new one
       _loadParcels();
